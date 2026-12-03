@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DumbTube: nessun aggiornamento automatico (evita di installare SmartTube sopra) -->
+    <string-array name="update_urls" />
+</resources>
