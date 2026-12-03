@@ -93,6 +93,13 @@ android {
     }
 
     signingConfigs {
+        // DumbTube: chiave debug fissa nel repo, così gli aggiornamenti si installano sopra senza disinstallare
+        dumbdebug {
+            storeFile = rootProject.file('dumbtube-debug.keystore')
+            storePassword = 'android'
+            keyAlias = 'androiddebugkey'
+            keyPassword = 'android'
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 storeFile = file(keystoreProperties['storeFile'])
@@ -119,6 +126,8 @@ android {
         debug {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.dumbdebug
             }
         }
     }
