@@ -35,6 +35,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private static final long STALL_REPEAT_WINDOW_MS = 120_000;
     private long mLastStallFixMs;
     private int mStallFixCount;
+    // DumbTube: backoff for format info errors (e.g. no internet), instead of retrying every second forever
+    private static final int FORMAT_ERROR_MAX_DELAY_MS = 30_000;
+    private int mFormatErrorCount;
 
     @Override
     public void onInit() {
@@ -112,18 +115,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             //lowerVideoQuality();
             //mVideoLoaderController.restartEngine();
 
-            long nowMs = System.currentTimeMillis();
-            mStallFixCount = nowMs - mLastStallFixMs < STALL_REPEAT_WINDOW_MS ? mStallFixCount + 1 : 1;
-            mLastStallFixMs = nowMs;
-
-            if (mStallFixCount >= 2) {
-                // The same stall came back soon after a reload: the current client is probably throttled.
-                Log.d(TAG, "Repeated stall (%s). Switching client...", mStallFixCount);
-                YouTubeServiceManager.instance().switchNextClientNow();
-            }
-
-            YouTubeServiceManager.instance().invalidateFormatCache();
-            mVideoLoaderController.reloadVideo();
+            fixMidVideoStall();
         }
     }
 
@@ -134,21 +126,55 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onSeekEnd() {
-        mBufferingDetector.reset();
         // Needed to detect additional buffering (e.g. hanged clients).
         // Don't worry this event will be canceled by subsequent onPlay() or onPause() if everything is ok.
-        mBufferingDetector.onStartBuffering();
+        mBufferingDetector.onSeek();
     }
 
     @Override
     public void onPlay() {
-        mBufferingDetector.onStopBuffering();
+        mBufferingDetector.onPlaying();
         mSabrErrorFixAttempts = 0;
+        mFormatErrorCount = 0;
     }
 
     @Override
     public void onPause() {
-        mBufferingDetector.onStopBuffering();
+        // FIX: a pause during the initial load must not mark the video as playable
+        mBufferingDetector.onPaused();
+    }
+
+    /**
+     * DumbTube: escalating fix for a stall in the middle of the video.<br/>
+     * 1st: fresh urls (reload)<br/>
+     * 2nd within the window: the client is probably throttled, switch it<br/>
+     * 3rd+ within the window: also lower the quality (engine restart is required after that)
+     */
+    private void fixMidVideoStall() {
+        long nowMs = System.currentTimeMillis();
+        mStallFixCount = nowMs - mLastStallFixMs < STALL_REPEAT_WINDOW_MS ? mStallFixCount + 1 : 1;
+        mLastStallFixMs = nowMs;
+
+        Log.d(TAG, "Mid-video stall. Attempt: %s", mStallFixCount);
+
+        YouTubeServiceManager.instance().invalidateFormatCache();
+
+        if (mStallFixCount >= 2) {
+            YouTubeServiceManager.instance().switchNextClientNow();
+        }
+
+        if (mStallFixCount >= 3) {
+            FormatItem tempBefore = getPlayerData().getTempVideoFormat();
+            lowerVideoQuality();
+            FormatItem tempAfter = getPlayerData().getTempVideoFormat();
+            if (tempAfter != null && tempAfter != tempBefore) {
+                MessageHelpers.showMessage(getContext(), R.string.dumb_stall_lower_quality);
+            }
+            // NOTE: The bug. Avoid calling reloadVideo() after lowering the quality. Do restartEngine() instead.
+            mVideoLoaderController.restartEngine();
+        } else {
+            mVideoLoaderController.reloadVideo();
+        }
     }
 
     @Override
@@ -433,7 +459,12 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         String fullMsg = String.format("loadFormatInfo error: %s: %s", className, Utils.getStackTraceAsString(error));
         Log.e(TAG, fullMsg);
 
-        if (!Helpers.containsAny(message, "fromNullable result is null")) {
+        mFormatErrorCount++;
+        // DumbTube: retry with growing delay: 1, 2, 4, 8, 16, 30, 30... sec
+        int retryDelayMs = (int) Math.min(FORMAT_ERROR_MAX_DELAY_MS, 1_000L << Math.min(mFormatErrorCount - 1, 5));
+
+        // DumbTube: don't spam the same long message on every retry
+        if (mFormatErrorCount <= 2 && !Helpers.containsAny(message, "fromNullable result is null")) {
             MessageHelpers.showLongMessage(getContext(), fullMsg);
             if (getPlayer() != null) {
                 getPlayer().setTitle(fullMsg);
@@ -447,13 +478,13 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         if (Helpers.containsAny(message, "Unexpected token", "Syntax error", "invalid argument") || // temporal fix
                 Helpers.equalsAny(className, "PoTokenException", "BadWebViewException")) {
             YouTubeServiceManager.instance().switchNextClient();
-            mVideoLoaderController.reloadVideo();
+            mVideoLoaderController.reloadVideo(retryDelayMs);
         } else if (Helpers.containsAny(message, "is not defined")) {
             YouTubeServiceManager.instance().invalidateCache();
-            mVideoLoaderController.reloadVideo();
+            mVideoLoaderController.reloadVideo(retryDelayMs);
         } else {
-            Log.e(TAG, "Probably no internet connection");
-            mVideoLoaderController.reloadVideo();
+            Log.e(TAG, "Probably no internet connection. Retry in %s ms", retryDelayMs);
+            mVideoLoaderController.reloadVideo(retryDelayMs);
         }
     }
 
@@ -540,12 +571,23 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
         FormatItem videoFormat = getPlayer().getVideoFormat();
 
+        // FIX (DumbTube): NPE when no video format is selected yet
+        if (videoFormat == null) {
+            return;
+        }
+
         // Limit by 720p
         if (Math.max(videoFormat.getWidth(), videoFormat.getHeight()) <= 1280) {
             return;
         }
 
         int idx = videoFormats.indexOf(videoFormat);
+
+        // FIX (DumbTube): format not in the list -> idx + 1 == 0 picked the HIGHEST quality instead of a lower one
+        if (idx < 0) {
+            return;
+        }
+
         int nextIdx = idx + 1;
 
         if (videoFormats.size() > nextIdx) {

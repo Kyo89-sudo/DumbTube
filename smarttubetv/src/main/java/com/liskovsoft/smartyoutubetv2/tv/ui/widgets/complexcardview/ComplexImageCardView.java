@@ -39,6 +39,7 @@ public class ComplexImageCardView extends ImageCardView {
     private void init() {
         mComplexImageView = findViewById(R.id.main_image_wrapper);
         mHandler = new Handler(Looper.getMainLooper());
+        ViewUtil.roundCorners(this); // DumbTube
     }
 
     private void enableTitleAnimation(boolean enable) {

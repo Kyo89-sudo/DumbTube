@@ -469,7 +469,7 @@ public class AppDialogUtil {
 
         List<OptionItem> options = new ArrayList<>();
 
-        for (int scalePercent : Helpers.range(0, 300, 5)) {
+        for (int scalePercent : Helpers.range(0, 100, 5)) { // DumbTube: niente volume booster
             float scale = scalePercent / 100f;
             options.add(UiOptionItem.from(String.format("%s%%", scalePercent),
                     optionItem -> {

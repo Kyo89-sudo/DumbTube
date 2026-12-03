@@ -4,7 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
+import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
+
 import java.util.UUID;
 
 public class RemoteControlData extends DataChangeBase {
@@ -43,8 +44,8 @@ public class RemoteControlData extends DataChangeBase {
     }
 
     public boolean isDeviceLinkEnabled() {
-        // Merge device link and background service (saves memory)
-        return mIsDeviceLinkEnabled;
+        // DumbTube: controllo dal cellulare rimosso
+        return false;
     }
 
     public void enableFinishOnDisconnect(boolean enable) {

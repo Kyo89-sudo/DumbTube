@@ -646,7 +646,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendSingleButton(UiOptionItem.from(title, optionItem -> {
             appendNetworkErrorFixing(settingsPresenter);
 
-            appendProxyManager(settingsPresenter);
+            // DumbTube: proxy rimosso
 
             appendConscrypt(settingsPresenter);
 

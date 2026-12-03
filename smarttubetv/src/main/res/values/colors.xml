@@ -68,4 +68,10 @@
     <color name="lb_speech_orb_not_recording">@color/orb_color</color>
     <color name="lb_speech_orb_not_recording_pulsed">@color/orb_bright_color</color>
     <color name="lb_speech_orb_not_recording_icon">@color/orb_icon_color</color>
+    <!-- DumbTube color scheme -->
+    <color name="dumb_background">#0D1118</color>
+    <color name="dumb_brand">#161C27</color>
+    <color name="dumb_card">#1A2130</color>
+    <color name="dumb_accent">#FF8A3D</color>
+    <color name="dumb_accent_light">#FFC14D</color>
 </resources>

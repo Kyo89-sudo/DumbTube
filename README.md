@@ -4,9 +4,22 @@ Fork snellito di [SmartTube](https://github.com/yuliskov/SmartTube) per Fire TV 
 
 ## Differenze rispetto a SmartTube
 
+### Anti-stall
+
 - **Recupero stall più rapido**: a metà video il buffering viene risolto dopo ~8 s invece di 20 s
   (all'avvio resta 20 s per non interferire con l'attestazione PoToken).
 - **Cambio client automatico** se lo stall si ripete entro 2 minuti dalla ricarica.
+- **Escalation**: 1° stall → URL nuovi; 2° → cambio client; 3° → qualità ridotta.
+- Soglia separata dopo un seek (14 s), così il riempimento del buffer non fa scattare ricariche inutili.
+- Senza connessione riprova con attesa crescente (1 → 30 s) invece di ogni secondo.
+- Buffer alto predefinito.
+- Bug corretti: pausa durante il caricamento iniziale, timer azzerato da eventi di buffering doppi,
+  `lowerVideoQuality()` che poteva alzare la qualità o andare in crash.
+
+### Tagli e UI
+- Proxy, volume booster e controllo dal cellulare rimossi; solo italiano e inglese.
+- Tema DumbTube predefinito, schede con angoli arrotondati, icona e banner nuovi (sorgenti in `art/`).
+- Solo APK `armeabi-v7a` (Fire TV Stick 4K Max).
 - **Ricerca vocale rimossa** (niente pulsante microfono, niente permesso `RECORD_AUDIO`).
 - **Nessun aggiornamento automatico** verso SmartTube e **nessun Crashlytics/Firebase**.
 - Pacchetto separato (`app.dumbtube`): si installa accanto a SmartTube senza sovrascriverlo.
@@ -16,7 +29,6 @@ Fork snellito di [SmartTube](https://github.com/yuliskov/SmartTube) per Fire TV 
 Ogni push su `main` compila l'APK con GitHub Actions (tab *Actions* → ultimo run → artifact
 `DumbTube-1.0.N`). Il numero di versione cresce a ogni build.
 
-Per Fire TV Stick 4K Max usa l'APK `armeabi-v7a` o `universal`.
 
 ## Licenza
 

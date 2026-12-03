@@ -136,6 +136,34 @@
     </style>
     <!--  End Color scheme: Dark Grey  -->
 
+    <!--  Color scheme: DumbTube -->
+    <style name="App.Theme.Dumb.Player" parent="App.Theme.Leanback.Player">
+        <item name="playbackProgressPrimaryColor">@color/dumb_accent</item>
+        <item name="playbackProgressSecondaryColor">@color/white_20</item>
+        <item name="playbackControlsIconHighlightColor">@color/dumb_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dumb</item>
+        <item name="shelfBackground">@color/dumb_background</item>
+        <item name="cardDefaultBackground">@color/dumb_card</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/dumb_accent</item>
+    </style>
+    <style name="App.Theme.Dumb.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@color/dumb_background</item>
+        <item name="brandColor">@color/dumb_brand</item>
+        <item name="brandAccentColor">@color/dumb_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dumb</item>
+        <item name="shelfBackground">@color/dumb_background</item>
+        <item name="cardDefaultBackground">@color/dumb_card</item>
+        <item name="appLogo">@mipmap/app_logo_semi_red</item>
+    </style>
+    <style name="App.Theme.Dumb.Preferences" parent="App.Theme.Leanback.Preferences">
+        <item name="android:colorPrimary" tools:targetApi="21">@color/dumb_brand</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/dumb_accent</item>
+    </style>
+    <style name="ProgressBarHorizontal.Dumb" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_dumb</item>
+    </style>
+    <!--  End Color scheme: DumbTube -->
+
     <!--  Color scheme: Red -->
     <style name="App.Theme.Red.Player" parent="App.Theme.Leanback.Player">
         <item name="playbackProgressPrimaryColor">@color/semi_red</item>

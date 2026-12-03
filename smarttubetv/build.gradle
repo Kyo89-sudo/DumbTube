@@ -62,6 +62,8 @@ android {
         versionCode 1000 + dumbBuild
         versionName "1.0." + dumbBuild
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // DumbTube: solo italiano e inglese (APK più leggero)
+        resConfigs "it", "en"
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
         // More info: http://myhexaville.com/2017/03/10/android-multidex/
@@ -85,8 +87,8 @@ android {
             reset()
             // Note, Android could soon start warning users when they run 32-bit apps
             //include 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a' //select ABIs to build APKs for
-            include 'armeabi-v7a', 'arm64-v8a', 'x86' // v7a main build, x86 for WSL, v8a for Pixel Tablet (no 32 bit support)
-            universalApk true //generate an additional APK that contains all the ABIs
+            include 'armeabi-v7a' // DumbTube: solo Fire TV Stick 4K Max (Fire OS a 32 bit)
+            universalApk false
         }
     }
 

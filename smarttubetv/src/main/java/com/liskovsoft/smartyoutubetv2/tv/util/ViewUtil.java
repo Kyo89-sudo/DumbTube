@@ -30,6 +30,20 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.speedmarquee.SpeedMarquee;
 
 public class ViewUtil {
     /**
+     * DumbTube: card corner radius (dp)
+     */
+    public static final float CARD_CORNER_RADIUS_DP = 10;
+
+    /**
+     * DumbTube: round the corners of a card (no-op before Lollipop)
+     */
+    public static void roundCorners(View view) {
+        if (view != null && VERSION.SDK_INT >= 21) {
+            RoundedOutline.apply(view, CARD_CORNER_RADIUS_DP);
+        }
+    }
+
+    /**
      * Focused card zoom factor
      */
     public static final int FOCUS_ZOOM_FACTOR = FocusHighlight.ZOOM_FACTOR_SMALL;

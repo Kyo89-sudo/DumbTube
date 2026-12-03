@@ -256,7 +256,7 @@ public class GeneralData implements ProfileChangeListener {
     }
 
     public boolean isProxyEnabled() {
-        return mIsProxyEnabled;
+        return false; // DumbTube: proxy rimosso
     }
 
     public void setProxyEnabled(boolean enable) {
