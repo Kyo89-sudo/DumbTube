@@ -14,7 +14,11 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
 
 internal object FormatInfoWrapper {
     private enum class ProviderType { INNERTUBE, LEGACY }
-    private var mCachedFormatInfo: MediaItemFormatInfo? = null
+    // DumbTube: small LRU cache instead of a single entry (next video preload no longer evicts the current one)
+    private const val CACHE_SIZE = 5
+    private val mFormatInfoCache = object : LinkedHashMap<String, MediaItemFormatInfo>(CACHE_SIZE, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItemFormatInfo>?): Boolean = size > CACHE_SIZE
+    }
     private val mInnertubeProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
         { client, videoId, clickTrackingParams -> getFormatInfoInnertube(client, videoId, clickTrackingParams) }
     private val mLegacyProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
@@ -91,7 +95,9 @@ internal object FormatInfoWrapper {
 
     @JvmStatic
     fun invalidateCache() {
-        mCachedFormatInfo = null
+        synchronized(mFormatInfoCache) {
+            mFormatInfoCache.clear()
+        }
     }
 
     @JvmStatic
@@ -169,17 +175,33 @@ internal object FormatInfoWrapper {
     }
 
     private fun getCachedFormatInfo(videoId: String?): MediaItemFormatInfo? {
-        return mCachedFormatInfo?.takeIf { videoId != null && it.getVideoId() == videoId && it.isCacheActual() }
+        if (videoId == null)
+            return null
+
+        synchronized(mFormatInfoCache) {
+            val cached = mFormatInfoCache[videoId] ?: return null
+
+            if (!cached.isCacheActual()) {
+                mFormatInfoCache.remove(videoId)
+                return null
+            }
+
+            return cached
+        }
     }
 
     private fun setCachedFormatInfo(formatInfo: MediaItemFormatInfo?, clickTrackingParams: String?) {
-        if (formatInfo == null || formatInfo.isUnplayable()) {
-            mCachedFormatInfo = null
-            return
-        }
+        val videoId = formatInfo?.getVideoId() ?: return
 
-        mCachedFormatInfo = formatInfo
-        formatInfo.setClickTrackingParams(clickTrackingParams)
+        synchronized(mFormatInfoCache) {
+            if (formatInfo.isUnplayable()) {
+                mFormatInfoCache.remove(videoId)
+                return
+            }
+
+            formatInfo.setClickTrackingParams(clickTrackingParams)
+            mFormatInfoCache[videoId] = formatInfo
+        }
     }
 
     private fun checkSigned() {
@@ -198,13 +220,25 @@ internal object FormatInfoWrapper {
         return MediaServiceData.instance()
     }
 
+    // FIX (DumbTube): the working client was persisted but never used again.
+    // Every video (and every app start) began from CLIENT_LIST[0] and walked through the failing clients first.
     private fun getClient(): Pair<AppClient, ProviderType> {
-        return mNextClient ?: CLIENT_LIST[0]
+        return mNextClient ?: mActualClient ?: restoreClient()?.also { mActualClient = it } ?: CLIENT_LIST[0]
+    }
+
+    private fun restoreClient(): Pair<AppClient, ProviderType>? {
+        if (!GlobalPreferences.isInitialized()) {
+            return null
+        }
+
+        val ordinal = getData().clientType
+
+        return CLIENT_LIST.firstOrNull { it.first.ordinal == ordinal }
     }
 
     @JvmStatic
     fun getActualClient(): AppClient {
-        return (mNextClient ?: CLIENT_LIST[0]).first
+        return getClient().first
     }
 
     private fun switchNextClientInt() {
@@ -231,11 +265,18 @@ internal object FormatInfoWrapper {
     }
 
     private fun persistRecentTypeIfNeeded(client: Pair<AppClient, ProviderType>, videoInfo: MediaItemFormatInfo?) {
-        if (videoInfo == null || videoInfo.isUnplayable() || client == mActualClient) {
+        if (videoInfo == null || videoInfo.isUnplayable()) {
+            return
+        }
+
+        // DumbTube: a forced client switch that failed must not be retried on the next video
+        if (client == mActualClient) {
+            mNextClient = null
             return
         }
 
         mActualClient = client
+        mNextClient = null // DumbTube: start the next video from the client that just worked
         persistClient()
     }
 }
