@@ -16,8 +16,12 @@ summary=""
 conflicts=0
 new_upstream=$(mktemp)
 
-while read -r path repo base; do
-  [[ -z "$path" || "$path" == \#* ]] && { echo "$path $repo $base" | sed 's/  */ /g' >> "$new_upstream"; continue; }
+while IFS= read -r line; do
+  if [[ -z "${line// }" || "$line" == \#* ]]; then
+    echo "$line" >> "$new_upstream"
+    continue
+  fi
+  read -r path repo base <<< "$line"
 
   url="https://github.com/$repo.git"
   dir="$tmp/$(basename "$repo")"
@@ -34,16 +38,27 @@ while read -r path repo base; do
   summary+="$repo: $count commit nuovi\n"
   git -C "$dir" log --oneline "$base..$head" | sed 's/^/    /' > "$tmp/$(basename "$repo").log"
 
-  # Oggetti dell'upstream nel nostro repo, servono al merge a tre vie
-  git fetch --quiet --no-tags "$dir" "$head"
+  # Solo i due commit (base e nuovo) nel nostro repo: servono per la patch e per il merge a tre vie
+  git fetch --quiet --no-tags --depth=1 "$url" "$base"
+  git fetch --quiet --no-tags --depth=1 "$url" "$head"
 
   # Patch senza i puntatori dei submodule (i moduli sono copiati nel repo)
-  git -C "$dir" diff --binary --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules' > "$tmp/patch.diff"
+  git diff --binary --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules' > "$tmp/patch.diff"
 
   dir_opt=()
-  [ "$path" != "." ] && dir_opt=(--directory="$path")
+  prefix=""
+  [ "$path" != "." ] && { dir_opt=(--directory="$path"); prefix="$path/"; }
 
-  if git apply --3way --whitespace=nowarn "${dir_opt[@]}" "$tmp/patch.diff"; then
+  # File modificati o cancellati upstream che in DumbTube sono stati tolti: si saltano (e si segnalano)
+  excl=()
+  while IFS=$'\t' read -r status file; do
+    if [[ "$status" =~ ^[MD] ]] && [ ! -e "$prefix$file" ]; then
+      excl+=(--exclude="$prefix$file")
+      summary+="    saltato (tolto in DumbTube): $prefix$file\n"
+    fi
+  done < <(git diff --name-status --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules')
+
+  if git apply --3way --whitespace=nowarn "${dir_opt[@]}" "${excl[@]}" "$tmp/patch.diff"; then
     summary+="    applicato senza conflitti\n"
   else
     conflicts=1

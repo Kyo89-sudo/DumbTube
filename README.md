@@ -34,3 +34,14 @@ Ogni push su `main` compila l'APK con GitHub Actions (tab *Actions* → ultimo r
 
 GPL-3.0, come il progetto originale. Tutto il merito del codice di base va a Yuriy Liskov e ai
 contributori di SmartTube.
+
+## Restare al passo con YouTube
+
+Quando YouTube cambia qualcosa, la correzione arriva prima su SmartTube. DumbTube tiene traccia del
+commit da cui deriva in `UPSTREAM.txt`:
+
+- il workflow **Controllo aggiornamenti SmartTube** gira lunedì e giovedì: se SmartTube (o i suoi
+  moduli `MediaServiceCore` e `SharedModules`, dove sta la logica per YouTube) ha commit nuovi, il job
+  fallisce e GitHub ti manda un'email con l'elenco delle novità;
+- `scripts/upstream-sync.sh` porta le novità in DumbTube con un merge a tre vie. I file tolti in
+  DumbTube vengono saltati e segnalati; gli eventuali conflitti restano marcati con `<<<<<<<`.
