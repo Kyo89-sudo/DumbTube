@@ -26,6 +26,7 @@ public class SidebarService implements ProfileChangeListener {
     private final AppPrefs mPrefs;
     private boolean mIsSettingsSectionEnabled;
     private int mBootSectionId;
+    private boolean mIsDumbSidebarApplied; // DumbTube: one-time sidebar cleanup for existing installs
     private final static int RESERVED_ID = 100;
 
     private SidebarService(Context context) {
@@ -257,13 +258,21 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     private void initPinnedItems() {
+        mIsDumbSidebarApplied = true;
+        applyDumbSections();
+    }
+
+    private void applyDumbSections() {
         for (int sectionId : mDefaultSections.values()) {
             // Hidden sections
-            enableSection(sectionId, !Helpers.equalsAny(sectionId, new int[] {
-                    MediaGroup.TYPE_NOTIFICATIONS,
-                    MediaGroup.TYPE_PLAYBACK_QUEUE,
-                    MediaGroup.TYPE_TRENDING,
-                    MediaGroup.TYPE_BLOCKED_CHANNELS
+            // DumbTube: barra laterale snella (le altre sezioni si riattivano da Impostazioni > Generale)
+            enableSection(sectionId, Helpers.equalsAny(sectionId, new int[] {
+                    MediaGroup.TYPE_HOME,
+                    MediaGroup.TYPE_SUBSCRIPTIONS,
+                    MediaGroup.TYPE_CHANNEL_UPLOADS,
+                    MediaGroup.TYPE_HISTORY,
+                    MediaGroup.TYPE_USER_PLAYLISTS,
+                    MediaGroup.TYPE_SETTINGS
             }));
         }
     }
@@ -295,11 +304,16 @@ public class SidebarService implements ProfileChangeListener {
         mPinnedItems = Helpers.parseList(split, 0, Video::fromString);
         mBootSectionId = Helpers.parseInt(split, 1, MediaGroup.TYPE_HOME);
         mIsSettingsSectionEnabled = Helpers.parseBoolean(split, 2, true);
+        mIsDumbSidebarApplied = Helpers.parseBoolean(split, 3, false);
 
         transferOldPinnedItems();
 
         if (mPinnedItems.isEmpty()) {
             initPinnedItems();
+        } else if (!mIsDumbSidebarApplied) {
+            // DumbTube: hide the extra default sections once, pinned channels and groups are kept
+            mIsDumbSidebarApplied = true;
+            applyDumbSections();
         }
 
         // Backward compatibility
@@ -321,7 +335,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, mIsDumbSidebarApplied));
     }
 
     @Override

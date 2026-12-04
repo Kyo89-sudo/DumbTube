@@ -144,6 +144,7 @@
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dumb</item>
         <item name="shelfBackground">@color/dumb_background</item>
         <item name="cardDefaultBackground">@color/dumb_card</item>
+        <item name="cardSelectedBackground">@color/dumb_accent</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/dumb_accent</item>
     </style>
     <style name="App.Theme.Dumb.Browse" parent="App.Theme.Leanback.Browse">
@@ -153,6 +154,7 @@
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dumb</item>
         <item name="shelfBackground">@color/dumb_background</item>
         <item name="cardDefaultBackground">@color/dumb_card</item>
+        <item name="cardSelectedBackground">@color/dumb_accent</item>
         <item name="appLogo">@mipmap/app_logo_semi_red</item>
     </style>
     <style name="App.Theme.Dumb.Preferences" parent="App.Theme.Leanback.Preferences">

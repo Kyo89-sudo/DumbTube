@@ -658,27 +658,6 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         }));
     }
 
-    private void appendProxyManager(AppDialogPresenter settingsPresenter) {
-        ProxyManager proxyManager = new ProxyManager(getContext());
-
-        if (proxyManager.isProxySupported()) {
-            settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.enable_web_proxy),
-                    option -> {
-                        // Proxy with authentication supported only by OkHttp
-                        mPlayerTweaksData.setPlayerDataSource(
-                                option.isSelected() ? PlayerTweaksData.PLAYER_DATA_SOURCE_OKHTTP : Utils.getFasterDataSource());
-                        mGeneralData.setProxyEnabled(option.isSelected());
-                        new WebProxyDialog(getContext()).enable(option.isSelected());
-                        if (option.isSelected()) {
-                            settingsPresenter.closeDialog();
-                        }
-
-                        OkHttpManager.unhold();
-                    },
-                    mGeneralData.isProxyEnabled()));
-        }
-    }
-
     private void appendConscrypt(AppDialogPresenter settingsPresenter) {
         settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.enable_conscrypt),
                 getContext().getString(R.string.enable_conscrypt_desc),

@@ -1,0 +1,43 @@
+name: Controllo aggiornamenti SmartTube
+
+# Ogni lunedì e giovedì controlla se SmartTube (e i suoi moduli, dove sta la logica per YouTube)
+# ha commit nuovi rispetto a UPSTREAM.txt. Se sì il job fallisce: GitHub ti manda un'email.
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confronta con l'upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          news=0
+          echo "## Aggiornamenti SmartTube" >> "$GITHUB_STEP_SUMMARY"
+          while read -r path repo base; do
+            [[ -z "$path" || "$path" == \#* ]] && continue
+            head=$(git ls-remote "https://github.com/$repo.git" HEAD | cut -f1)
+            if [ "$head" = "$base" ]; then
+              echo "- **$repo**: nessuna novità" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            news=1
+            cmp=$(gh api "repos/$repo/compare/$base...$head")
+            ahead=$(echo "$cmp" | jq '.ahead_by')
+            echo "- **$repo**: $ahead commit nuovi" >> "$GITHUB_STEP_SUMMARY"
+            echo "$cmp" | jq -r '.commits[-15:][] | "  - " + (.commit.message | split("\n")[0])' >> "$GITHUB_STEP_SUMMARY"
+          done < UPSTREAM.txt
+          if [ $news -eq 1 ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Per portarli in DumbTube: \`scripts/upstream-sync.sh\` (o chiedilo a Claude)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::SmartTube ha aggiornamenti da portare in DumbTube"
+            exit 1
+          fi

@@ -101,7 +101,10 @@ public class YouTubeServiceManager implements ServiceManager {
         }
 
         mRefreshCoreDataAction =
-                RxHelper.execute(RxHelper.fromRunnable(() -> getAppService().warmUpCacheIfNeeded(FormatInfoWrapper.getActualClient())));
+                RxHelper.execute(RxHelper.fromRunnable(() -> {
+                    getAppService().warmUpCacheIfNeeded(FormatInfoWrapper.getActualClient());
+                    FormatInfoWrapper.warmUpPoToken(); // DumbTube: first video starts faster
+                }));
     }
 
     @Override

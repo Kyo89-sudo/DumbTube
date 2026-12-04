@@ -93,6 +93,21 @@ internal object FormatInfoWrapper {
         PoTokenGate.resetCache()
     }
 
+    /**
+     * DumbTube: generate the session poToken in background at app start,
+     * so the first video doesn't wait for BotGuard/WebView.
+     */
+    @JvmStatic
+    fun warmUpPoToken() {
+        try {
+            synchronized(lock) {
+                PoTokenGate.getPoToken(getClient().first)
+            }
+        } catch (e: Throwable) {
+            // Not critical: the token will be generated on the first video
+        }
+    }
+
     @JvmStatic
     fun invalidateCache() {
         synchronized(mFormatInfoCache) {

@@ -90,6 +90,10 @@ public class VideoLoaderController extends BasePlayerController {
             loadVideo(item); // force play immediately even the same video
         } else {
             mPendingVideo = item;
+            // DumbTube: fetch the video data while the player engine is still starting (results land in the cache)
+            if (item.videoId != null && !item.isLive) {
+                MediaServiceManager.instance().loadFormatInfo(item, formatInfo -> {});
+            }
         }
     }
 
