@@ -765,4 +765,17 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="dumb_settings_title">Settings</string>
+    <string name="dumb_settings_playback">Playback</string>
+    <string name="dumb_settings_appearance">Appearance</string>
+    <string name="dumb_settings_general">General</string>
+    <string name="dumb_settings_subtitles">Subtitles</string>
+    <string name="dumb_settings_content">SponsorBlock and DeArrow</string>
+    <string name="dumb_settings_account">Account and backup</string>
+    <string name="dumb_settings_advanced">Advanced</string>
+    <string name="dumb_settings_about">About</string>
+    <string name="dumb_on">On</string>
+    <string name="dumb_off">Off</string>
+    <string name="dumb_checked_count">%1$d of %2$d</string>
+    <string name="dumb_empty_section">No options here</string>
 </resources>

@@ -64,25 +64,25 @@ import io.reactivex.disposables.Disposable;
 
 public class AppDialogUtil {
     private static final String TAG = AppDialogUtil.class.getSimpleName();
-    private static final int VIDEO_BUFFER_ID = 134;
-    private static final int BACKGROUND_PLAYBACK_ID = 135;
-    private static final int VIDEO_PRESETS_ID = 136;
-    private static final int AUDIO_DELAY_ID = 137;
-    private static final int AUDIO_LANGUAGE_ID = 138;
-    private static final int PLAYER_SCREEN_TIMEOUT_ID = 139;
-    private static final int PLAYER_SCREEN_DIMMING_ID = 140;
-    private static final int PLAYER_SPEED_LIST_ID = 141;
-    private static final int PLAYER_REMEMBER_SPEED_ID = 142;
-    private static final int PLAYER_SPEED_MISC_ID = 143;
-    private static final int PITCH_EFFECT_ID = 144;
-    private static final int AUDIO_VOLUME_ID = 145;
-    private static final int PLAYER_REPEAT_ID = 146;
-    private static final int PLAYER_ENGINE_ID = 147;
-    private static final int IGNORE_DURATION_ID = 148;
-    private static final int SLEEP_TIMER_ID = 149;
-    private static final int SUBTITLE_STYLES_ID = 45;
-    private static final int SUBTITLE_SIZE_ID = 46;
-    private static final int SUBTITLE_POSITION_ID = 47;
+    public static final int VIDEO_BUFFER_ID = 134;
+    public static final int BACKGROUND_PLAYBACK_ID = 135;
+    public static final int VIDEO_PRESETS_ID = 136;
+    public static final int AUDIO_DELAY_ID = 137;
+    public static final int AUDIO_LANGUAGE_ID = 138;
+    public static final int PLAYER_SCREEN_TIMEOUT_ID = 139;
+    public static final int PLAYER_SCREEN_DIMMING_ID = 140;
+    public static final int PLAYER_SPEED_LIST_ID = 141;
+    public static final int PLAYER_REMEMBER_SPEED_ID = 142;
+    public static final int PLAYER_SPEED_MISC_ID = 143;
+    public static final int PITCH_EFFECT_ID = 144;
+    public static final int AUDIO_VOLUME_ID = 145;
+    public static final int PLAYER_REPEAT_ID = 146;
+    public static final int PLAYER_ENGINE_ID = 147;
+    public static final int IGNORE_DURATION_ID = 148;
+    public static final int SLEEP_TIMER_ID = 149;
+    public static final int SUBTITLE_STYLES_ID = 45;
+    public static final int SUBTITLE_SIZE_ID = 46;
+    public static final int SUBTITLE_POSITION_ID = 47;
     private static final int FILE_PICKER_REQUEST_CODE = 205;
 
     /**

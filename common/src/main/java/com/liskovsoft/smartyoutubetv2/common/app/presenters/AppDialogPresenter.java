@@ -38,6 +38,16 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     private boolean mBackupIsOverlay;
     private boolean mBackupIsExpandable;
 
+    /**
+     * DumbTube: lets the new settings screen collect the categories built by a presenter
+     * instead of opening the classic dialog.
+     */
+    public interface CaptureCallback {
+        void onCaptured(CharSequence title, List<OptionCategory> categories, Runnable onFinish);
+    }
+
+    private CaptureCallback mCaptureCallback;
+
     public AppDialogPresenter(Context context) {
         super(context);
         mCategories = new ArrayList<>();
@@ -121,7 +131,31 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
         showDialog(null, onFinish);
     }
 
+    /**
+     * DumbTube: the next {@link #showDialog} call won't open a dialog: its content goes to the callback.
+     */
+    public void startCapture(CaptureCallback callback) {
+        resetData();
+        mCaptureCallback = callback;
+    }
+
+    public void cancelCapture() {
+        if (mCaptureCallback != null) {
+            mCaptureCallback = null;
+            resetData();
+        }
+    }
+
     public void showDialog(CharSequence dialogTitle, Runnable onFinish) {
+        if (mCaptureCallback != null) {
+            CaptureCallback callback = mCaptureCallback;
+            List<OptionCategory> categories = mCategories;
+            mCaptureCallback = null;
+            resetData();
+            callback.onCaptured(dialogTitle, categories, onFinish);
+            return;
+        }
+
         mTitle = dialogTitle;
         mOnFinish.add(onFinish);
         

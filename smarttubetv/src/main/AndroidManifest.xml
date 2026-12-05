@@ -216,6 +216,14 @@
                   android:screenOrientation="unspecified"
                   android:theme="@style/App.Theme.Leanback.GuidedStep"/>
 
+        <!-- DumbTube: impostazioni a due pannelli -->
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.dumbsettings.DumbSettingsActivity"
+                  android:launchMode="singleTask"
+                  android:excludeFromRecents="true"
+                  android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+                  android:screenOrientation="unspecified"
+                  android:theme="@style/App.Theme.Leanback.Browse"/>
+
         <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.adddevice.AddDeviceActivity"
                   android:launchMode="singleInstance"
                   android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"

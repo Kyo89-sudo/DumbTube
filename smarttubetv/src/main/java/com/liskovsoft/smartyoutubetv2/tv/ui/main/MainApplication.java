@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
+import com.liskovsoft.smartyoutubetv2.common.app.views.DumbSettingsView;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dumbsettings.DumbSettingsActivity;
 import android.os.Build.VERSION;
 
 import androidx.annotation.NonNull;
@@ -117,6 +119,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         viewManager.register(ChannelView.class, ChannelActivity.class, BrowseActivity.class);
         viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, BrowseActivity.class);
         viewManager.register(WebBrowserView.class, WebBrowserActivity.class, BrowseActivity.class);
+        viewManager.register(DumbSettingsView.class, DumbSettingsActivity.class, BrowseActivity.class); // DumbTube
     }
 
     /**
