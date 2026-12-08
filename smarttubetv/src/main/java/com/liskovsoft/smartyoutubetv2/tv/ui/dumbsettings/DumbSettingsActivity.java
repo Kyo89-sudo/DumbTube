@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.dumbsettings;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -87,6 +88,17 @@ public class DumbSettingsActivity extends LeanbackActivity {
         }
         mSectionsAdapter.setRows(rows);
 
+        openRequestedSection();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Already open (singleTask): jump to the section picked in the sidebar
+        openRequestedSection();
+    }
+
+    private void openRequestedSection() {
         int requested = 0;
         for (int i = 0; i < mSections.size(); i++) {
             if (mSections.get(i).id == DumbSettings.getRequestedSection()) {

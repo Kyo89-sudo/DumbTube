@@ -202,6 +202,9 @@ public class DumbSettings {
 
         try {
             source.show(context);
+        } catch (Exception e) {
+            // A broken presenter must not take down the whole settings screen: skip its group
+            result[0] = null;
         } finally {
             // the presenter didn't call showDialog() synchronously: don't hijack the next real dialog
             presenter.cancelCapture();

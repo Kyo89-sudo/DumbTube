@@ -574,6 +574,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
         if (error != null) {
             if (error instanceof PoTokenError && getPlayer().getPositionMs() < 58_000) {
+                // Waiting for the poToken attestation window.
+                // FIX (DumbTube): keep watching, otherwise a stall after the window is never detected
+                mBufferingDetector.onStartBuffering();
                 return true;
             }
             runEngineErrorAction(PlayerEventListener.ERROR_TYPE_UNEXPECTED, PlayerEventListener.RENDERER_INDEX_UNKNOWN, error);
