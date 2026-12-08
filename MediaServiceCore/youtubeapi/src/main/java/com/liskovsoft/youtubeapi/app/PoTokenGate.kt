@@ -71,11 +71,16 @@ internal object PoTokenGate {
     @JvmOverloads
     fun getPoToken(client: AppClient, videoId: String? = null): String? {
         releaseOtherProviders(client)
-        return when {
+        val start = android.os.SystemClock.elapsedRealtime() // DumbTube: timing
+        val token = when {
             client.isWebPotRequired -> if (videoId != null) getWebContentPoToken(videoId) else getWebSessionPoToken()
             client.isTvPotRequired -> getTvPoToken()
             else -> null
         }
+        if (client.isWebPotRequired || client.isTvPotRequired) {
+            android.util.Log.i("DumbStart", "poToken $client: ${android.os.SystemClock.elapsedRealtime() - start} ms")
+        }
+        return token
     }
 
     @JvmStatic

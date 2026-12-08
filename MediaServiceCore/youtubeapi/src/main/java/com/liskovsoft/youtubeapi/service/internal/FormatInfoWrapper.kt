@@ -58,10 +58,13 @@ internal object FormatInfoWrapper {
                 val cachedFormatInfo = getCachedFormatInfo(videoId)
 
                 if (cachedFormatInfo != null) {
+                    android.util.Log.i("DumbStart", "dati dalla cache")
                     return cachedFormatInfo
                 }
 
+                val signStart = android.os.SystemClock.elapsedRealtime()
                 checkSigned()
+                android.util.Log.i("DumbStart", "controllo account: ${android.os.SystemClock.elapsedRealtime() - signStart} ms")
 
                 val formatInfo = firstPlayable(videoId, clickTrackingParams)
 
@@ -159,9 +162,12 @@ internal object FormatInfoWrapper {
             // NOTE: History fix. CPN should be unique per each /player fetch
             AppService.instance().resetClientPlaybackNonce()
 
+            val clientStart = android.os.SystemClock.elapsedRealtime()
             val result = getProvider(nextClient)(nextClient.first, videoId, clickTrackingParams)
+            val ok = result != null && infoTester(result)
+            android.util.Log.i("DumbStart", "client ${nextClient.first}: ${android.os.SystemClock.elapsedRealtime() - clientStart} ms ${if (ok) "OK" else "fallito"}")
 
-            if (result != null && infoTester(result)) {
+            if (ok) {
                 persistRecentTypeIfNeeded(nextClient, result)
                 return result
             }

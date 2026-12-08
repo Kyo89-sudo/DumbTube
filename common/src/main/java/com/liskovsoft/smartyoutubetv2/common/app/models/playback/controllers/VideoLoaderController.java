@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.DumbTiming;
 import android.os.Build.VERSION;
 
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -77,6 +78,8 @@ public class VideoLoaderController extends BasePlayerController {
             return;
         }
 
+        DumbTiming.start(item.videoId);
+
         item.isShuffled = false;
 
         if (!item.fromQueue && !item.belongsToPlaybackQueue()) {
@@ -99,6 +102,7 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override
     public void onEngineInitialized() {
+        DumbTiming.mark("player pronto");
         if (getPlayer() == null) {
             return;
         }
@@ -250,6 +254,7 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     private void loadFormatInfo(Video video) {
+        DumbTiming.mark("richiesta dati del video");
         if (getPlayer() == null) {
             return;
         }
@@ -271,6 +276,7 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     private void processFormatInfo(MediaItemFormatInfo formatInfo) {
+        DumbTiming.mark("dati del video ricevuti");
         PlaybackView player = getPlayer();
 
         if (player == null || getVideo() == null) {
@@ -308,10 +314,12 @@ public class VideoLoaderController extends BasePlayerController {
             if (getPlayerTweaksData().isHighBitrateFormatsEnabled() && formatInfo.hasExtendedHlsFormats()) {
                 player.openMerged(formatInfo, formatInfo.getHlsManifestUrl());
             } else {
+                DumbTiming.mark("apertura stream DASH");
                 player.openDash(formatInfo);
             }
         } else if (acceptAdaptiveFormats(formatInfo) && formatInfo.containsSabrFormats()) {
             Log.d(TAG, "Loading video in sabr format...");
+            DumbTiming.mark("apertura stream SABR");
             player.openSabr(formatInfo);
         } else if (acceptDashLive(formatInfo)) {
             Log.d(TAG, "Loading live video (current or past live stream) in dash format...");

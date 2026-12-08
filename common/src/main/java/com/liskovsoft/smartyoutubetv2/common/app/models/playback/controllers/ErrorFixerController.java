@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.DumbTiming;
 import android.annotation.SuppressLint;
 
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError;
@@ -122,6 +123,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onBuffering() {
+        DumbTiming.mark("buffering");
         mBufferingDetector.onStartBuffering();
     }
 
@@ -134,6 +136,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onPlay() {
+        DumbTiming.firstFrame();
         mBufferingDetector.onPlaying();
         mSabrErrorFixAttempts = 0;
         mFormatErrorCount = 0;
