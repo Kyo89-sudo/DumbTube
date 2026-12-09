@@ -204,6 +204,7 @@ public class TooltipCompatHandler implements View.OnLongClickListener, View.OnHo
         mPopup = new TooltipPopup(mAnchor.getContext());
         mPopup.show(mAnchor, mAnchorX, mAnchorY, mFromTouch, mTooltipText);
         // Only listen for attach state change while the popup is being shown.
+        mAnchor.removeOnAttachStateChangeListener(this); // DumbTube: no duplicates
         mAnchor.addOnAttachStateChangeListener(this);
 
         final long timeout;
@@ -240,9 +241,17 @@ public class TooltipCompatHandler implements View.OnLongClickListener, View.OnHo
     private static void setPendingHandler(TooltipCompatHandler handler) {
         if (sPendingHandler != null) {
             sPendingHandler.cancelPendingShow();
+            // FIX (DumbTube): see below
+            if (sPendingHandler != sActiveHandler) {
+                sPendingHandler.mAnchor.removeOnAttachStateChangeListener(sPendingHandler);
+            }
         }
         sPendingHandler = handler;
         if (sPendingHandler != null) {
+            // FIX (DumbTube): memory leak. A pending tooltip kept the anchor (and the whole player activity)
+            // in a static field when the view was detached before the tooltip was shown.
+            sPendingHandler.mAnchor.removeOnAttachStateChangeListener(sPendingHandler);
+            sPendingHandler.mAnchor.addOnAttachStateChangeListener(sPendingHandler);
             sPendingHandler.scheduleShow();
         }
     }
