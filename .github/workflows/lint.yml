@@ -33,9 +33,10 @@ jobs:
                                   'CutPasteId', 'ResourceType', 'Range', 'MissingPermission', 'InvalidWakeLockTag',
                                   'DefaultLocale', 'UnusedResources'
                           abortOnError false
-                          checkDependencies true
+                          checkDependencies false
+                          ignoreTestSources true
                           textReport true
-                          textOutput file("$rootDir/lint-results.txt")
+                          textOutput file("$rootDir/lint-results-${p.name}.txt")
                           htmlReport false
                           xmlReport false
                       }
@@ -47,14 +48,18 @@ jobs:
       - name: Lint
         run: |
           chmod +x gradlew
-          ./gradlew --init-script lint-init.gradle :smarttubetv:lintStstableDebug --continue || true
+          # I moduli col codice dell'app (il report dell'app intera fallisce sul manifest dei test)
+          ./gradlew --init-script lint-init.gradle --continue \
+            :smarttubetv:lintStstableDebug -x :smarttubetv:processStstableDebugAndroidTestManifest \
+            :common:lintStstableDebug :youtubeapi:lintStstableDebug :sharedutils:lintDebug \
+            :exoplayer-library-sabr:lintStstableDebug || true
 
       - name: Risultati
         run: |
-          if [ -f lint-results.txt ]; then
-            grep -E "^[^ ].*: (Error|Warning): " lint-results.txt | grep -v "UnusedResources" | sort | uniq | head -400
+          ls lint-results-*.txt 2>/dev/null || { echo "nessun report"; exit 0; }
+          for f in lint-results-*.txt; do
+            echo "======== $f"
+            grep -E ": (Error|Warning): " "$f" | grep -v "\[UnusedResources\]" | sort | uniq | head -300
             echo "---- riepilogo per tipo ----"
-            grep -oE "\[[A-Za-z]+\]$" lint-results.txt | sort | uniq -c | sort -rn
-          else
-            echo "nessun report"
-          fi
+            grep -oE "\[[A-Za-z]+\]$" "$f" | sort | uniq -c | sort -rn
+          done
