@@ -40,6 +40,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     // DumbTube: backoff for format info errors (e.g. no internet), instead of retrying every second forever
     private static final int FORMAT_ERROR_MAX_DELAY_MS = 30_000;
     private int mFormatErrorCount;
+    private String mLastVideoId;
 
     @Override
     public void onInit() {
@@ -184,6 +185,17 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     @Override
     public void onNewVideo(Video item) {
         mBufferingDetector.start();
+
+        // FIX (DumbTube): counters belong to a single video.
+        // A new video must not start with 30 s retries or a lowered quality because of the previous one.
+        // NOTE: reloadVideo() also comes here with the SAME video: keep the counters then (escalation, backoff).
+        String videoId = item != null ? item.videoId : null;
+        if (videoId == null || !videoId.equals(mLastVideoId)) {
+            mLastVideoId = videoId;
+            mFormatErrorCount = 0;
+            mStallFixCount = 0;
+            mLastStallFixMs = 0;
+        }
     }
 
     @Override

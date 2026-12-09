@@ -164,6 +164,11 @@ public class DumbSettingsActivity extends LeanbackActivity {
 
     @Override
     protected void onDestroy() {
+        // FIX: closed without finish() (e.g. finishReally() from the view manager): apply the changes anyway.
+        // runOnFinish() is idempotent.
+        if (isFinishing()) {
+            DumbSettings.runOnFinish();
+        }
         mHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
