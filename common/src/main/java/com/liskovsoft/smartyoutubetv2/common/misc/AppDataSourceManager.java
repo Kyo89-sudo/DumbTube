@@ -41,10 +41,12 @@ public class AppDataSourceManager {
     public List<SettingsItem> getSettingItems(Context context) {
         // DumbTube: the settings sections open the new two-pane settings screen
         List<SettingsItem> settingItems = new ArrayList<>();
+        // Don't capture the Activity in the click actions (the items may outlive it)
+        Context appContext = context.getApplicationContext();
 
         for (DumbSettings.Section section : DumbSettings.getSections()) {
             settingItems.add(new SettingsItem(
-                    context.getString(section.titleResId), () -> DumbSettings.open(context, section.id), section.iconResId));
+                    context.getString(section.titleResId), () -> DumbSettings.open(appContext, section.id), section.iconResId));
         }
 
         return settingItems;

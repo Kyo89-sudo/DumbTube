@@ -64,7 +64,8 @@ public class GDriveBackupManager {
 
     public static GDriveBackupManager instance(Context context) {
         if (sInstance == null) {
-            sInstance = new GDriveBackupManager(context);
+            // FIX (DumbTube): singleton, never keep an Activity (leaked the settings screen)
+            sInstance = new GDriveBackupManager(context.getApplicationContext());
         }
 
         return sInstance;
