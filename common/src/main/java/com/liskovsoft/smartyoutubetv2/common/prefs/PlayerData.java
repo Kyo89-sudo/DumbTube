@@ -101,6 +101,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     private final Runnable mPersistStateInt = this::persistStateInt;
     private boolean mIsLegacyCodecsForced;
     private boolean mIsAudioDelayEnabled;
+    private boolean mIsDumbBufferFixed; // DumbTube: one-time revert of the 'high' default buffer
 
     private static class SpeedItem {
         public String channelId;
@@ -797,7 +798,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mVideoFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 9)), getDefaultVideoFormat());
         mAudioFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 10)), getDefaultAudioFormat());
         mSubtitleFormat = Helpers.firstNonNull(ExoFormatItem.from(Helpers.parseStr(split, 11)), getDefaultSubtitleFormat());
-        mVideoBufferType = Helpers.parseInt(split, 12, PlayerEngine.BUFFER_HIGH); // DumbTube: Fire TV 4K Max regge un buffer alto
+        mVideoBufferType = Helpers.parseInt(split, 12, PlayerEngine.BUFFER_MEDIUM);
         mSubtitleStyleIndex = Helpers.parseInt(split, 13, yellowOnSemiBgSubIdx);
         mResizeMode = Helpers.parseInt(split, 14, PlayerEngine.RESIZE_MODE_DEFAULT);
         mSpeed = Helpers.parseFloat(split, 15, 1.0f);
@@ -847,6 +848,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         mLastAudioLanguages = Helpers.parseStrList(split, 60);
         mIsVideoFlipEnabled = Helpers.parseBoolean(split, 61, false);
         mIsAudioDelayEnabled = Helpers.parseBoolean(split, 62, false);
+        mIsDumbBufferFixed = Helpers.parseBoolean(split, 63, false);
 
         if (speeds != null) {
             for (String speedSpec : speeds) {
@@ -857,6 +859,16 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
         if (!mIsAllSpeedEnabled) {
             mSpeed = 1.0f;
+        }
+
+        // DumbTube 1.0.5-1.0.11 used 'high' as default: 50 s ahead + 50 s back buffer in RAM is too much
+        // for a 2 GB Fire TV Stick in 4K (GC pauses, lag, freezes). Back to SmartTube's 'medium' once.
+        if (!mIsDumbBufferFixed) {
+            mIsDumbBufferFixed = true;
+            if (mVideoBufferType == PlayerEngine.BUFFER_HIGH) {
+                mVideoBufferType = PlayerEngine.BUFFER_MEDIUM;
+            }
+            persistState();
         }
 
         if (mSubtitleStyleIndex >= mSubtitleStyles.size()) {
@@ -884,7 +896,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
                 mIsNumberKeySeekEnabled, mIsSkip24RateEnabled, mAfrPauseMs, mIsLiveChatEnabled, mLastSubtitleFormats, mLastSpeed, mRotationAngle,
                 mZoomPercents, mPlaybackMode, mAudioLanguage, mSubtitleLanguage, mEnabledSubtitlesPerChannel, mIsSubtitlesPerChannelEnabled,
                 mIsSpeedPerChannelEnabled, Helpers.mergeArray(mSpeeds.values().toArray()), mPitch, mIsSkipShortsEnabled, mLastAudioLanguages,
-                mIsVideoFlipEnabled, mIsAudioDelayEnabled
+                mIsVideoFlipEnabled, mIsAudioDelayEnabled, mIsDumbBufferFixed
         ));
     }
 
