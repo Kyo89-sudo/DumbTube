@@ -322,6 +322,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 disableSubtitles(); // Response code: 429
             } else if (isGeneralError && getPlayerTweaksData().isHighBitrateFormatsEnabled()) {
                 getPlayerTweaksData().setHighBitrateFormatsEnabled(false); // Response code: 429
+            } else if (mBufferingDetector.isPlayable() && Helpers.startsWithAny(errorContent, "Response code: 404", "Response code: 410")) {
+                // DumbTube: mid-video 404/410 = expired stream urls. Fresh urls from the SAME (working) client,
+                // switching client here only risked a worse one (poToken errors).
+                YouTubeServiceManager.instance().invalidateFormatCache();
             } else if (!mBufferingDetector.isPlayable()) { // Response code: 403
                 // The stream fails instantly if nParam isn't correct.
                 // Note, nParam generation strictly tied to the client but some reported that OkHttp could help.

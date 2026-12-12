@@ -16,6 +16,10 @@ internal object FormatInfoWrapper {
     private enum class ProviderType { INNERTUBE, LEGACY }
     // DumbTube: small LRU cache instead of a single entry (next video preload no longer evicts the current one)
     private const val CACHE_SIZE = 5
+    // FIX (DumbTube): isCacheActual() doesn't look at the streams' lifetime. With more than one entry an old one
+    // (a video watched a while ago) could be reused: expired urls (404) or a stale SABR config (SABR errors).
+    private const val CACHE_MAX_AGE_MS = 15 * 60 * 1_000L
+    private const val CACHE_EXPIRE_MARGIN_MS = 10 * 60 * 1_000L
     private val mFormatInfoCache = object : LinkedHashMap<String, MediaItemFormatInfo>(CACHE_SIZE, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItemFormatInfo>?): Boolean = size > CACHE_SIZE
     }
@@ -187,7 +191,12 @@ internal object FormatInfoWrapper {
         synchronized(mFormatInfoCache) {
             val cached = mFormatInfoCache[videoId] ?: return null
 
-            if (!cached.isCacheActual()) {
+            val nowMs = System.currentTimeMillis()
+            val expireMs = cached.getStreamsExpireTimeMs()
+            val isTooOld = nowMs - cached.getCreatedTimeMs() > CACHE_MAX_AGE_MS
+            val isExpiring = expireMs > 0 && nowMs > expireMs - CACHE_EXPIRE_MARGIN_MS
+
+            if (!cached.isCacheActual() || isTooOld || isExpiring) {
                 mFormatInfoCache.remove(videoId)
                 return null
             }
