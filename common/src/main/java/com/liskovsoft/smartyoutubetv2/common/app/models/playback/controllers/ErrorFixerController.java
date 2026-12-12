@@ -33,10 +33,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
     private int mSabrErrorFixAttempts;
-    // DumbTube: escalate when mid-video stalls repeat
-    private static final long STALL_REPEAT_WINDOW_MS = 120_000;
-    private long mLastStallFixMs;
-    private int mStallFixCount;
     // DumbTube: backoff for format info errors (e.g. no internet), instead of retrying every second forever
     private static final int FORMAT_ERROR_MAX_DELAY_MS = 30_000;
     private int mFormatErrorCount;
@@ -118,7 +114,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             //lowerVideoQuality();
             //mVideoLoaderController.restartEngine();
 
-            fixMidVideoStall();
+            // Same as SmartTube: fresh urls from the same client (DumbTube only detects the stall sooner)
+            YouTubeServiceManager.instance().invalidateFormatCache();
+            mVideoLoaderController.reloadVideo();
         }
     }
 
@@ -149,38 +147,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         mBufferingDetector.onPaused();
     }
 
-    /**
-     * DumbTube: escalating fix for a stall in the middle of the video.<br/>
-     * 1st: fresh urls (reload)<br/>
-     * 2nd within the window: the client is probably throttled, switch it<br/>
-     * 3rd+ within the window: also lower the quality (engine restart is required after that)
-     */
-    private void fixMidVideoStall() {
-        long nowMs = System.currentTimeMillis();
-        mStallFixCount = nowMs - mLastStallFixMs < STALL_REPEAT_WINDOW_MS ? mStallFixCount + 1 : 1;
-        mLastStallFixMs = nowMs;
-
-        Log.d(TAG, "Mid-video stall. Attempt: %s", mStallFixCount);
-
-        YouTubeServiceManager.instance().invalidateFormatCache();
-
-        if (mStallFixCount >= 2) {
-            YouTubeServiceManager.instance().switchNextClientNow();
-        }
-
-        if (mStallFixCount >= 3) {
-            FormatItem tempBefore = getPlayerData().getTempVideoFormat();
-            lowerVideoQuality();
-            FormatItem tempAfter = getPlayerData().getTempVideoFormat();
-            if (tempAfter != null && tempAfter != tempBefore) {
-                MessageHelpers.showMessage(getContext(), R.string.dumb_stall_lower_quality);
-            }
-            // NOTE: The bug. Avoid calling reloadVideo() after lowering the quality. Do restartEngine() instead.
-            mVideoLoaderController.restartEngine();
-        } else {
-            mVideoLoaderController.reloadVideo();
-        }
-    }
 
     @Override
     public void onNewVideo(Video item) {
@@ -193,8 +159,6 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         if (videoId == null || !videoId.equals(mLastVideoId)) {
             mLastVideoId = videoId;
             mFormatErrorCount = 0;
-            mStallFixCount = 0;
-            mLastStallFixMs = 0;
         }
     }
 

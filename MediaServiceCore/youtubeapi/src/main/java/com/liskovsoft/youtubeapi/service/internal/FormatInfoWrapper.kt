@@ -14,15 +14,7 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
 
 internal object FormatInfoWrapper {
     private enum class ProviderType { INNERTUBE, LEGACY }
-    // DumbTube: small LRU cache instead of a single entry (next video preload no longer evicts the current one)
-    private const val CACHE_SIZE = 5
-    // FIX (DumbTube): isCacheActual() doesn't look at the streams' lifetime. With more than one entry an old one
-    // (a video watched a while ago) could be reused: expired urls (404) or a stale SABR config (SABR errors).
-    private const val CACHE_MAX_AGE_MS = 15 * 60 * 1_000L
-    private const val CACHE_EXPIRE_MARGIN_MS = 10 * 60 * 1_000L
-    private val mFormatInfoCache = object : LinkedHashMap<String, MediaItemFormatInfo>(CACHE_SIZE, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItemFormatInfo>?): Boolean = size > CACHE_SIZE
-    }
+    private var mCachedFormatInfo: MediaItemFormatInfo? = null
     private val mInnertubeProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
         { client, videoId, clickTrackingParams -> getFormatInfoInnertube(client, videoId, clickTrackingParams) }
     private val mLegacyProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
@@ -62,7 +54,7 @@ internal object FormatInfoWrapper {
                 val cachedFormatInfo = getCachedFormatInfo(videoId)
 
                 if (cachedFormatInfo != null) {
-                    android.util.Log.i("DumbStart", "dati dalla cache")
+                    android.util.Log.i("DumbStart", "dati dalla cache") // DumbTube: timing log only
                     return cachedFormatInfo
                 }
 
@@ -102,9 +94,7 @@ internal object FormatInfoWrapper {
 
     @JvmStatic
     fun invalidateCache() {
-        synchronized(mFormatInfoCache) {
-            mFormatInfoCache.clear()
-        }
+        mCachedFormatInfo = null
     }
 
     @JvmStatic
@@ -154,7 +144,7 @@ internal object FormatInfoWrapper {
             val clientStart = android.os.SystemClock.elapsedRealtime()
             val result = getProvider(nextClient)(nextClient.first, videoId, clickTrackingParams)
             val ok = result != null && infoTester(result)
-            android.util.Log.i("DumbStart", "client ${nextClient.first}: ${android.os.SystemClock.elapsedRealtime() - clientStart} ms ${if (ok) "OK" else "fallito"}")
+            android.util.Log.i("DumbStart", "client ${nextClient.first}: ${android.os.SystemClock.elapsedRealtime() - clientStart} ms ${if (ok) "OK" else "fallito"}") // DumbTube: timing log only
 
             if (ok) {
                 persistRecentTypeIfNeeded(nextClient, result)
@@ -185,38 +175,17 @@ internal object FormatInfoWrapper {
     }
 
     private fun getCachedFormatInfo(videoId: String?): MediaItemFormatInfo? {
-        if (videoId == null)
-            return null
-
-        synchronized(mFormatInfoCache) {
-            val cached = mFormatInfoCache[videoId] ?: return null
-
-            val nowMs = System.currentTimeMillis()
-            val expireMs = cached.getStreamsExpireTimeMs()
-            val isTooOld = nowMs - cached.getCreatedTimeMs() > CACHE_MAX_AGE_MS
-            val isExpiring = expireMs > 0 && nowMs > expireMs - CACHE_EXPIRE_MARGIN_MS
-
-            if (!cached.isCacheActual() || isTooOld || isExpiring) {
-                mFormatInfoCache.remove(videoId)
-                return null
-            }
-
-            return cached
-        }
+        return mCachedFormatInfo?.takeIf { videoId != null && it.getVideoId() == videoId && it.isCacheActual() }
     }
 
     private fun setCachedFormatInfo(formatInfo: MediaItemFormatInfo?, clickTrackingParams: String?) {
-        val videoId = formatInfo?.getVideoId() ?: return
-
-        synchronized(mFormatInfoCache) {
-            if (formatInfo.isUnplayable()) {
-                mFormatInfoCache.remove(videoId)
-                return
-            }
-
-            formatInfo.setClickTrackingParams(clickTrackingParams)
-            mFormatInfoCache[videoId] = formatInfo
+        if (formatInfo == null || formatInfo.isUnplayable()) {
+            mCachedFormatInfo = null
+            return
         }
+
+        mCachedFormatInfo = formatInfo
+        formatInfo.setClickTrackingParams(clickTrackingParams)
     }
 
     private fun checkSigned() {
@@ -235,25 +204,13 @@ internal object FormatInfoWrapper {
         return MediaServiceData.instance()
     }
 
-    // FIX (DumbTube): the working client was persisted but never used again.
-    // Every video (and every app start) began from CLIENT_LIST[0] and walked through the failing clients first.
     private fun getClient(): Pair<AppClient, ProviderType> {
-        return mNextClient ?: mActualClient ?: restoreClient()?.also { mActualClient = it } ?: CLIENT_LIST[0]
-    }
-
-    private fun restoreClient(): Pair<AppClient, ProviderType>? {
-        if (!GlobalPreferences.isInitialized()) {
-            return null
-        }
-
-        val ordinal = getData().clientType
-
-        return CLIENT_LIST.firstOrNull { it.first.ordinal == ordinal }
+        return mNextClient ?: CLIENT_LIST[0]
     }
 
     @JvmStatic
     fun getActualClient(): AppClient {
-        return getClient().first
+        return (mNextClient ?: CLIENT_LIST[0]).first
     }
 
     private fun switchNextClientInt() {
@@ -280,18 +237,11 @@ internal object FormatInfoWrapper {
     }
 
     private fun persistRecentTypeIfNeeded(client: Pair<AppClient, ProviderType>, videoInfo: MediaItemFormatInfo?) {
-        if (videoInfo == null || videoInfo.isUnplayable()) {
-            return
-        }
-
-        // DumbTube: a forced client switch that failed must not be retried on the next video
-        if (client == mActualClient) {
-            mNextClient = null
+        if (videoInfo == null || videoInfo.isUnplayable() || client == mActualClient) {
             return
         }
 
         mActualClient = client
-        mNextClient = null // DumbTube: start the next video from the client that just worked
         persistClient()
     }
 }
