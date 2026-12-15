@@ -37,6 +37,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private static final int FORMAT_ERROR_MAX_DELAY_MS = 30_000;
     private int mFormatErrorCount;
     private String mLastVideoId;
+    private Throwable mLastLoggedError;
 
     @Override
     public void onInit() {
@@ -45,6 +46,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onEngineError(int type, int rendererIndex, Throwable error) {
+        android.util.Log.i("DumbStart", "ERRORE player (tipo " + type + ", renderer " + rendererIndex + "): " + error); // DumbTube: log only
         Log.e(TAG, "Player error occurred: %s. Trying to fix…", type);
 
         mBufferingDetector.reset();
@@ -67,6 +69,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onLongBuffering() {
+        android.util.Log.i("DumbStart", "STALL rilevato a " + (getPlayer() != null ? getPlayer().getPositionMs() / 1000 : -1) + " s"); // DumbTube: log only
         if (getPlayer() == null || !getPlayer().getPlayWhenReady()) {
             return;
         }
@@ -554,6 +557,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         }
 
         Throwable error = getPlayer().getUnthrownError();
+
+        if (error != null && error != mLastLoggedError) { // DumbTube: log only, once per error
+            mLastLoggedError = error;
+            android.util.Log.i("DumbStart", "ERRORE stream a " + getPlayer().getPositionMs() / 1000 + " s: " + error);
+        }
 
         if (error != null) {
             if (error instanceof PoTokenError && getPlayer().getPositionMs() < 58_000) {
