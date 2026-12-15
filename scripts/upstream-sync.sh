@@ -43,7 +43,7 @@ while IFS= read -r line; do
   git fetch --quiet --no-tags --depth=1 "$url" "$head"
 
   # Patch senza i puntatori dei submodule (i moduli sono copiati nel repo)
-  git diff --binary --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules' > "$tmp/patch.diff"
+  git diff --binary --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules' ':(exclude).github' > "$tmp/patch.diff"
 
   dir_opt=()
   prefix=""
@@ -56,7 +56,7 @@ while IFS= read -r line; do
       excl+=(--exclude="$prefix$file")
       summary+="    saltato (tolto in DumbTube): $prefix$file\n"
     fi
-  done < <(git diff --name-status --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules')
+  done < <(git diff --name-status --no-renames --ignore-submodules=all "$base" "$head" -- . ':(exclude).gitmodules' ':(exclude).github')
 
   if git apply --3way --whitespace=nowarn "${dir_opt[@]}" "${excl[@]}" "$tmp/patch.diff"; then
     summary+="    applicato senza conflitti\n"

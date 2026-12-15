@@ -38,10 +38,18 @@ contributori di SmartTube.
 ## Restare al passo con YouTube
 
 Quando YouTube cambia qualcosa, la correzione arriva prima su SmartTube. DumbTube tiene traccia del
-commit da cui deriva in `UPSTREAM.txt`:
+commit da cui deriva in `UPSTREAM.txt`.
 
-- il workflow **Controllo aggiornamenti SmartTube** gira lunedì e giovedì: se SmartTube (o i suoi
-  moduli `MediaServiceCore` e `SharedModules`, dove sta la logica per YouTube) ha commit nuovi, il job
-  fallisce e GitHub ti manda un'email con l'elenco delle novità;
-- `scripts/upstream-sync.sh` porta le novità in DumbTube con un merge a tre vie. I file tolti in
-  DumbTube vengono saltati e segnalati; gli eventuali conflitti restano marcati con `<<<<<<<`.
+Il workflow **Aggiornamento da SmartTube** gira lunedì e giovedì (o a mano dalla scheda Actions):
+
+1. porta in DumbTube le novità di SmartTube e dei moduli `MediaServiceCore` e `SharedModules` con
+   `scripts/upstream-sync.sh` (merge a tre vie; i file tolti in DumbTube vengono saltati);
+2. compila un APK di prova;
+3. apre (o aggiorna) la pull request **Aggiornamento da SmartTube** con l'elenco delle novità e
+   l'esito della compilazione.
+
+Approvi con il merge della pull request: "Build DumbTube APK" compila la nuova versione. Se ci sono
+conflitti o la compilazione fallisce, la pull request lo dice e il merge va rimandato.
+
+Requisito una tantum: in *Settings → Actions → General → Workflow permissions* attivare
+**Allow GitHub Actions to create and approve pull requests**.

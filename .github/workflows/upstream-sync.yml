@@ -1,0 +1,143 @@
+name: Aggiornamento da SmartTube
+
+# Lunedì e giovedì (o a mano): porta in DumbTube le novità di SmartTube e dei suoi moduli,
+# compila l'APK e apre una pull request da approvare. Dopo il merge, "Build DumbTube APK" compila main.
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: upstream-sync
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Identità git
+        run: |
+          git config user.name "dumbtube-bot"
+          git config user.email "dumbtube-bot@users.noreply.github.com"
+
+      - name: Porta le novità di SmartTube
+        id: sync
+        run: |
+          set +e
+          scripts/upstream-sync.sh > sync.log 2>&1
+          code=$?
+          set -e
+          cat sync.log | grep -v "^Applied patch\|cleanly\|^Checking patch" || true
+
+          if git diff --quiet HEAD -- UPSTREAM.txt; then
+            echo "Nessuna novità"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          # Conflitti noti e innocui: numero di versione e README restano quelli di DumbTube
+          python3 - <<'PY'
+          import re
+          for p in ('smarttubetv/build.gradle', 'README.md'):
+              try:
+                  s = open(p, newline='').read()
+              except FileNotFoundError:
+                  continue
+              s = re.sub(r'<<<<<<< ours\r?\n(.*?)=======\r?\n.*?>>>>>>> theirs\r?\n', r'\1', s, flags=re.S)
+              open(p, 'w', newline='').write(s)
+          PY
+
+          conflicts=$(git grep -l -E '^<<<<<<< (ours|theirs)?' -- ':!README.md' ':!scripts/' || true)
+          if [ -n "$conflicts" ]; then
+            echo "conflicts=true" >> "$GITHUB_OUTPUT"
+            echo "$conflicts" > conflicts.txt
+          else
+            echo "conflicts=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Riepilogo per la pull request
+          sed -n '/== Riepilogo ==/,$p' sync.log > summary.txt
+
+      - name: JDK 17
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Compila l'APK di prova
+        id: build
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
+        run: |
+          chmod +x gradlew
+          if ./gradlew assembleStstableDebug > build.log 2>&1; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            grep -E " e: |error: |What went wrong" -A3 build.log | grep -v "Multiple substitutions" | head -40 > build-errors.txt || true
+          fi
+
+      - name: Carica l'APK di prova
+        if: steps.build.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DumbTube-aggiornamento-prova
+          path: smarttubetv/build/outputs/apk/ststable/**/*.apk
+
+      - name: Apri o aggiorna la pull request
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git checkout -B "$BRANCH"
+          git add -A -- . ':!sync.log' ':!summary.txt' ':!conflicts.txt' ':!build.log' ':!build-errors.txt'
+          git commit -q -m "Aggiornamento da SmartTube ($(date +%Y-%m-%d))" -m "$(cat summary.txt)"
+          git push -f origin "$BRANCH"
+
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          {
+            echo "Novità di SmartTube e dei suoi moduli, portate in DumbTube in automatico."
+            echo
+            echo '```'
+            cat summary.txt
+            echo '```'
+            echo
+            if [ "${{ steps.sync.outputs.conflicts }}" = "true" ]; then
+              echo "**Conflitti da risolvere** (marcatori \`<<<<<<<\`), l'APK non è stato compilato:"
+              echo '```'; cat conflicts.txt; echo '```'
+              echo "Chiedi a Claude di risolverli prima del merge."
+            elif [ "${{ steps.build.outputs.ok }}" = "true" ]; then
+              echo "**Compilazione riuscita.** APK di prova: artifact \`DumbTube-aggiornamento-prova\` in [questo run]($run_url)."
+              echo
+              echo "Fai il merge per pubblicare la nuova versione (la compila \"Build DumbTube APK\")."
+            else
+              echo "**Compilazione fallita**, non fare il merge. Errori ([log]($run_url)):"
+              echo '```'; cat build-errors.txt 2>/dev/null; echo '```'
+            fi
+          } > body.md
+
+          title="Aggiornamento da SmartTube ($(date +%d/%m))"
+          pr=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file body.md
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file body.md
+          fi
+
+      - name: Esito
+        if: steps.sync.outputs.changed == 'true' && (steps.sync.outputs.conflicts == 'true' || steps.build.outputs.ok == 'false')
+        run: |
+          echo "::error::Aggiornamento preparato ma con conflitti o errori di compilazione: vedi la pull request"
+          exit 1
