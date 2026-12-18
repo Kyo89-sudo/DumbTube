@@ -35,11 +35,19 @@ jobs:
       - name: Porta le novità di SmartTube
         id: sync
         run: |
+          # Log FUORI dal repo: un file nuovo nella cartella fa fermare lo script ("albero non pulito")
+          T="$RUNNER_TEMP"
           set +e
-          scripts/upstream-sync.sh > sync.log 2>&1
+          scripts/upstream-sync.sh > "$T/sync.log" 2>&1
           code=$?
           set -e
-          cat sync.log | grep -v "^Applied patch\|cleanly\|^Checking patch" || true
+          grep -v "^Applied patch\|cleanly\|^Checking patch" "$T/sync.log" || true
+
+          # 0 = applicato, 2 = conflitti da risolvere; qualsiasi altro codice è un errore vero
+          if [ $code -ne 0 ] && [ $code -ne 2 ]; then
+            echo "::error::scripts/upstream-sync.sh è terminato con codice $code"
+            exit 1
+          fi
 
           if git diff --quiet HEAD -- UPSTREAM.txt; then
             echo "Nessuna novità"
@@ -63,13 +71,13 @@ jobs:
           conflicts=$(git grep -l -E '^<<<<<<< (ours|theirs)?' -- ':!README.md' ':!scripts/' || true)
           if [ -n "$conflicts" ]; then
             echo "conflicts=true" >> "$GITHUB_OUTPUT"
-            echo "$conflicts" > conflicts.txt
+            echo "$conflicts" > "$T/conflicts.txt"
           else
             echo "conflicts=false" >> "$GITHUB_OUTPUT"
           fi
 
           # Riepilogo per la pull request
-          sed -n '/== Riepilogo ==/,$p' sync.log > summary.txt
+          sed -n '/== Riepilogo ==/,$p' "$T/sync.log" > "$T/summary.txt"
 
       - name: JDK 17
         if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
@@ -84,11 +92,11 @@ jobs:
         if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
         run: |
           chmod +x gradlew
-          if ./gradlew assembleStstableDebug > build.log 2>&1; then
+          if ./gradlew assembleStstableDebug > "$RUNNER_TEMP/build.log" 2>&1; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
-            grep -E " e: |error: |What went wrong" -A3 build.log | grep -v "Multiple substitutions" | head -40 > build-errors.txt || true
+            grep -E " e: |error: |What went wrong" -A3 "$RUNNER_TEMP/build.log" | grep -v "Multiple substitutions" | head -40 > "$RUNNER_TEMP/build-errors.txt" || true
           fi
 
       - name: Carica l'APK di prova
@@ -102,8 +110,9 @@ jobs:
         if: steps.sync.outputs.changed == 'true'
         run: |
           git checkout -B "$BRANCH"
-          git add -A -- . ':!sync.log' ':!summary.txt' ':!conflicts.txt' ':!build.log' ':!build-errors.txt'
-          git commit -q -m "Aggiornamento da SmartTube ($(date +%Y-%m-%d))" -m "$(cat summary.txt)"
+          T="$RUNNER_TEMP"
+          git add -A
+          git commit -q -m "Aggiornamento da SmartTube ($(date +%Y-%m-%d))" -m "$(cat "$T/summary.txt")"
           git push -f origin "$BRANCH"
 
           run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -111,12 +120,12 @@ jobs:
             echo "Novità di SmartTube e dei suoi moduli, portate in DumbTube in automatico."
             echo
             echo '```'
-            cat summary.txt
+            cat "$T/summary.txt"
             echo '```'
             echo
             if [ "${{ steps.sync.outputs.conflicts }}" = "true" ]; then
               echo "**Conflitti da risolvere** (marcatori \`<<<<<<<\`), l'APK non è stato compilato:"
-              echo '```'; cat conflicts.txt; echo '```'
+              echo '```'; cat "$T/conflicts.txt"; echo '```'
               echo "Chiedi a Claude di risolverli prima del merge."
             elif [ "${{ steps.build.outputs.ok }}" = "true" ]; then
               echo "**Compilazione riuscita.** APK di prova: artifact \`DumbTube-aggiornamento-prova\` in [questo run]($run_url)."
@@ -124,16 +133,16 @@ jobs:
               echo "Fai il merge per pubblicare la nuova versione (la compila \"Build DumbTube APK\")."
             else
               echo "**Compilazione fallita**, non fare il merge. Errori ([log]($run_url)):"
-              echo '```'; cat build-errors.txt 2>/dev/null; echo '```'
+              echo '```'; cat "$T/build-errors.txt" 2>/dev/null; echo '```'
             fi
-          } > body.md
+          } > "$T/body.md"
 
           title="Aggiornamento da SmartTube ($(date +%d/%m))"
           pr=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
           if [ -n "$pr" ]; then
-            gh pr edit "$pr" --title "$title" --body-file body.md
+            gh pr edit "$pr" --title "$title" --body-file "$T/body.md"
           else
-            gh pr create --base main --head "$BRANCH" --title "$title" --body-file body.md
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$T/body.md"
           fi
 
       - name: Esito
