@@ -1,5 +1,5 @@
 # Commit di SmartTube da cui deriva DumbTube (aggiornati da scripts/upstream-sync.sh)
 # percorso_nel_repo  repository_upstream  commit_base
-.                 yuliskov/SmartTube          c056940aa7074b767f610992f6b4c1b0c6f49c24
-MediaServiceCore  yuliskov/MediaServiceCore   7fb6662bf655696d34906db906a0a3f766f5d934
-SharedModules     yuliskov/SharedModules      3ba376dd50714984705314680d9a28a24c06a96d
+.                 yuliskov/SmartTube          03e17e30a205fd6abb7cbfd99131d5191c22b0f8
+MediaServiceCore  yuliskov/MediaServiceCore   8532d6844d2d85dd2fc356676ca17e6dc5e06ead
+SharedModules     yuliskov/SharedModules      4307bd0c20928bd4c0820c7a45fbfb73ee92a248
