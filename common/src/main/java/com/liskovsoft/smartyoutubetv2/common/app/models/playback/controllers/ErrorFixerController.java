@@ -10,6 +10,7 @@ import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrStreamErr
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
@@ -418,7 +419,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         int retryDelayMs = (int) Math.min(FORMAT_ERROR_MAX_DELAY_MS, 1_000L << Math.min(mFormatErrorCount - 1, 5));
 
         // DumbTube: don't spam the same long message on every retry
-        if (mFormatErrorCount <= 2 && !Helpers.containsAny(message, "fromNullable result is null")) {
+        if (mFormatErrorCount <= 2 && !Helpers.containsAny(message, RxHelper.NULL_RESULT)) {
             MessageHelpers.showLongMessage(getContext(), fullMsg);
             if (getPlayer() != null) {
                 getPlayer().setTitle(fullMsg);
