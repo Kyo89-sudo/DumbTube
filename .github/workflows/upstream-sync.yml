@@ -67,6 +67,10 @@ jobs:
               s = re.sub(r'<<<<<<< ours\r?\n(.*?)=======\r?\n.*?>>>>>>> theirs\r?\n', r'\1', s, flags=re.S)
               open(p, 'w', newline='').write(s)
           PY
+          # Segna come risolti i file sistemati qui sopra (altrimenti git rifiuta checkout e commit: "needs merge")
+          for f in smarttubetv/build.gradle README.md; do
+            if [ -f "$f" ] && ! grep -q '^<<<<<<< ' "$f"; then git add -- "$f"; fi
+          done
 
           conflicts=$(git grep -l -E '^<<<<<<< (ours|theirs)?' -- ':!README.md' ':!scripts/' || true)
           if [ -n "$conflicts" ]; then
@@ -109,9 +113,9 @@ jobs:
       - name: Apri o aggiorna la pull request
         if: steps.sync.outputs.changed == 'true'
         run: |
-          git checkout -B "$BRANCH"
           T="$RUNNER_TEMP"
           git add -A
+          git checkout -B "$BRANCH"
           git commit -q -m "Aggiornamento da SmartTube ($(date +%Y-%m-%d))" -m "$(cat "$T/summary.txt")"
           git push -f origin "$BRANCH"
 
