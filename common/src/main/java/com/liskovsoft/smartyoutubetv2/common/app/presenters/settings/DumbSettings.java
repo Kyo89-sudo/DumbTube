@@ -91,6 +91,15 @@ public class DumbSettings {
     private static final int[] GENERAL_MAIN_TITLES = {
             R.string.boot_to_section, R.string.side_panel_sections, R.string.hide_unwanted_content, R.string.header_history
     };
+    // SponsorBlock: fine tuning goes to "Advanced"
+    private static final int[] SPONSORBLOCK_ADVANCED_TITLES = {
+            R.string.sponsor_color_markers, R.string.ignore_short_segments, R.string.player_other
+    };
+    // Never shown: web links that can't be opened on a TV, multi-account options (one Google account)
+    private static final int[] HIDDEN_TITLES = {
+            R.string.content_block_status, R.string.about_sponsorblock, R.string.dearrow_status, R.string.about_dearrow,
+            R.string.multi_profiles, R.string.select_account_on_boot
+    };
     private static final int[] UI_MAIN_TITLES = {
             R.string.color_scheme, R.string.card_preview, R.string.cards_style, R.string.scale_ui, R.string.video_grid_scale
     };
@@ -133,7 +142,7 @@ public class DumbSettings {
                 add(groups, context, "subtitles", c -> SubtitleSettingsPresenter.instance(c).show(), FILTER_ALL);
                 break;
             case SECTION_CONTENT:
-                add(groups, context, "sponsorblock", c -> SponsorBlockSettingsPresenter.instance(c).show(), FILTER_ALL);
+                add(groups, context, "sponsorblock", c -> SponsorBlockSettingsPresenter.instance(c).show(), FILTER_MAIN);
                 add(groups, context, "dearrow", c -> DeArrowSettingsPresenter.instance(c).show(), FILTER_ALL);
                 break;
             case SECTION_ACCOUNT:
@@ -144,6 +153,7 @@ public class DumbSettings {
                 add(groups, context, "player", c -> PlayerSettingsPresenter.instance(c).show(), FILTER_ADVANCED);
                 add(groups, context, "ui", c -> MainUISettingsPresenter.instance(c).show(), FILTER_ADVANCED);
                 add(groups, context, "general", c -> GeneralSettingsPresenter.instance(c).show(), FILTER_ADVANCED);
+                add(groups, context, "sponsorblock", c -> SponsorBlockSettingsPresenter.instance(c).show(), FILTER_ADVANCED);
                 add(groups, context, "search", c -> SearchSettingsPresenter.instance(c).show(), FILTER_ALL);
                 break;
             case SECTION_ABOUT:
@@ -219,7 +229,7 @@ public class DumbSettings {
         List<OptionCategory> result = new ArrayList<>();
 
         for (OptionCategory category : categories) {
-            if (!isSupported(category)) {
+            if (!isSupported(category) || matchesTitle(context, category, HIDDEN_TITLES)) {
                 continue;
             }
 
@@ -251,6 +261,8 @@ public class DumbSettings {
                 return GENERAL_MAIN_IDS.contains(category.id) || matchesTitle(context, category, GENERAL_MAIN_TITLES);
             case "ui":
                 return matchesTitle(context, category, UI_MAIN_TITLES);
+            case "sponsorblock":
+                return !matchesTitle(context, category, SPONSORBLOCK_ADVANCED_TITLES);
             default:
                 return true;
         }

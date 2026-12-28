@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.service;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.DumbFlags;
 import android.annotation.SuppressLint;
 import android.content.Context;
 
@@ -26,7 +27,6 @@ public class SidebarService implements ProfileChangeListener {
     private final AppPrefs mPrefs;
     private boolean mIsSettingsSectionEnabled;
     private int mBootSectionId;
-    private boolean mIsDumbSidebarApplied; // DumbTube: one-time sidebar cleanup for existing installs
     private final static int RESERVED_ID = 100;
 
     private SidebarService(Context context) {
@@ -258,7 +258,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     private void initPinnedItems() {
-        mIsDumbSidebarApplied = true;
+        DumbFlags.set(mContext, DumbFlags.SIDEBAR_APPLIED);
         applyDumbSections();
     }
 
@@ -304,16 +304,19 @@ public class SidebarService implements ProfileChangeListener {
         mPinnedItems = Helpers.parseList(split, 0, Video::fromString);
         mBootSectionId = Helpers.parseInt(split, 1, MediaGroup.TYPE_HOME);
         mIsSettingsSectionEnabled = Helpers.parseBoolean(split, 2, true);
-        mIsDumbSidebarApplied = Helpers.parseBoolean(split, 3, false);
+        // DumbTube: the flag (index 3 until 1.0.25) now lives in DumbFlags
+        boolean isDumbSidebarApplied = DumbFlags.isSet(mContext, DumbFlags.SIDEBAR_APPLIED) || Helpers.parseBoolean(split, 3, false);
 
         transferOldPinnedItems();
 
         if (mPinnedItems.isEmpty()) {
             initPinnedItems();
-        } else if (!mIsDumbSidebarApplied) {
+        } else if (!isDumbSidebarApplied) {
             // DumbTube: hide the extra default sections once, pinned channels and groups are kept
-            mIsDumbSidebarApplied = true;
+            DumbFlags.set(mContext, DumbFlags.SIDEBAR_APPLIED);
             applyDumbSections();
+        } else {
+            DumbFlags.set(mContext, DumbFlags.SIDEBAR_APPLIED);
         }
 
         // Backward compatibility
@@ -335,7 +338,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, mIsDumbSidebarApplied));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled));
     }
 
     @Override
