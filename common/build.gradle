@@ -60,6 +60,7 @@ dependencies {
 
     implementation project(':sharedutils')
     implementation project(':fragment-1.1.0')
+    implementation project(':leanback-1.0.0') // DumbTube: prima arrivava tramite leanbackassistant (ID dei pulsanti del player)
     implementation project(':mediaserviceinterfaces')
     implementation project(':youtubeapi')
     implementation project(':filepicker-lib')
