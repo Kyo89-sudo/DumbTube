@@ -32,11 +32,6 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.vineyard.TagPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search.SearchSupportFragment;
 
-import net.gotev.speech.GoogleVoiceTypingDisabledException;
-import net.gotev.speech.Speech;
-import net.gotev.speech.SpeechDelegate;
-import net.gotev.speech.SpeechRecognitionNotAvailable;
-import net.gotev.speech.SpeechUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -167,25 +162,11 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
             case SearchData.SPEECH_RECOGNIZER_INTENT:
                 setSpeechRecognitionCallback(mDefaultCallback);
                 break;
-            case SearchData.SPEECH_RECOGNIZER_GOTEV:
-                Speech.init(getContext());
-                setSpeechRecognitionCallback(mGotevCallback);
-                break;
         }
     }
 
     protected void stopSpeechService() {
-        // Note: Other services don't need to be stopped
-
-        if (getSearchData().getSpeechRecognizerType() != SearchData.SPEECH_RECOGNIZER_GOTEV) {
-            return;
-        }
-
-        try {
-            Speech.getInstance().stopListening();
-        } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
-            e.printStackTrace();
-        }
+        // DumbTube: niente ricerca vocale
     }
 
     protected void loadSearchTags(String searchQuery) {
@@ -320,59 +301,4 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         }
     };
 
-    @SuppressWarnings("deprecation")
-    private final SpeechRecognitionCallback mGotevCallback = () -> {
-        if (isAdded()) {
-            try {
-                // you must have android.permission.RECORD_AUDIO granted at this point
-                PermissionHelpers.verifyMicPermissions(getContext());
-                Speech.getInstance().startListening(new SpeechDelegate() {
-                    @Override
-                    public void onStartOfSpeech() {
-                        Log.i(TAG, "speech recognition is now active");
-                        showListening();
-                    }
-
-                    @Override
-                    public void onSpeechRmsChanged(float value) {
-                        Log.d(TAG, "rms is now: " + value);
-                    }
-
-                    @Override
-                    public void onSpeechPartialResults(List<String> results) {
-                        StringBuilder str = new StringBuilder();
-                        for (String res : results) {
-                            str.append(res).append(" ");
-                        }
-
-                        String result = str.toString().trim();
-                        Log.i(TAG, "partial result: " + result);
-                        setSearchQuery(result, true);
-
-                        showNotListening();
-                    }
-
-                    @Override
-                    public void onSpeechResult(String result) {
-                        Log.i(TAG, "result: " + result);
-                        setSearchQuery(result, true);
-
-                        showNotListening();
-                    }
-                });
-            } catch (SpeechRecognitionNotAvailable | GoogleVoiceTypingDisabledException exc) {
-                Log.e(TAG, "Speech recognition is not available on this device!");
-                // You can prompt the user if he wants to install Google App to have
-                // speech recognition, and then you can simply call:
-                try {
-                    SpeechUtil.redirectUserToGoogleAppOnPlayStore(getContext());
-                } catch (ActivityNotFoundException | NullPointerException e) {
-                    // NullPointerException: android.os.Parcel.readException (Parcel.java:1478)
-                    e.printStackTrace();
-                }
-            }
-        } else {
-            Log.e(TAG, "Can't perform search. Fragment is detached.");
-        }
-    };
 }

@@ -120,9 +120,14 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     private void runAppInitTasks() {
         enableHistoryIfNeeded();
-        Utils.updateChannels(getContext());
-        GDriveBackupWorker.schedule(getContext());
-        LocalDriveBackupWorker.schedule(getContext());
+        // DumbTube: i backup si programmano solo se attivi (prima avviava WorkManager a ogni avvio)
+        GeneralData generalData = GeneralData.instance(getContext());
+        if (generalData.getGDriveBackupFreqDays() > 0) {
+            GDriveBackupWorker.schedule(getContext());
+        }
+        if (generalData.getLocalDriveBackupFreqDays() > 0) {
+            LocalDriveBackupWorker.schedule(getContext());
+        }
     }
 
     private void showAccountSelectionIfNeeded() {

@@ -33,11 +33,6 @@ import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
-import net.gotev.speech.GoogleVoiceTypingDisabledException;
-import net.gotev.speech.Speech;
-import net.gotev.speech.SpeechDelegate;
-import net.gotev.speech.SpeechRecognitionNotAvailable;
-import net.gotev.speech.SpeechUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -169,11 +164,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
                 searchBar.setSpeechRecognizer(null);
                 searchBar.setSpeechRecognitionCallback(new RecognizerIntentCallback(context, provider, searchBar));
                 break;
-            case SearchData.SPEECH_RECOGNIZER_GOTEV:
-                searchBar.setSpeechRecognizer(null);
-                Speech.init(context);
-                searchBar.setSpeechRecognitionCallback(new GotevCallback(context, provider, searchBar, speechOrbView));
-                break;
         }
         searchBar.setSearchBarListener(new SearchBar.SearchBarListener() {
             @Override
@@ -272,70 +262,6 @@ public class ChannelHeaderPresenter extends RowPresenter {
         }
     }
 
-    private final class GotevCallback implements SpeechRecognitionCallback {
-        private final Context mContext;
-        private final ChannelHeaderProvider mProvider;
-        private final SearchBar mSearchBar;
-        private final SpeechOrbView mSpeechOrbView;
-
-        public GotevCallback(Context context, ChannelHeaderProvider provider, SearchBar searchBar, SpeechOrbView speechOrbView) {
-            mContext = context;
-            mProvider = provider;
-            mSearchBar = searchBar;
-            mSpeechOrbView = speechOrbView;
-        }
-
-        @Override
-        public void recognizeSpeech() {
-            try {
-                // you must have android.permission.RECORD_AUDIO granted at this point
-                PermissionHelpers.verifyMicPermissions(mContext);
-                Speech.getInstance().startListening(new SpeechDelegate() {
-                    @Override
-                    public void onStartOfSpeech() {
-                        com.liskovsoft.sharedutils.mylogger.Log.i(TAG, "speech recognition is now active");
-                        showListening(mSpeechOrbView);
-                    }
-
-                    @Override
-                    public void onSpeechRmsChanged(float value) {
-                        com.liskovsoft.sharedutils.mylogger.Log.d(TAG, "rms is now: " + value);
-                    }
-
-                    @Override
-                    public void onSpeechPartialResults(List<String> results) {
-                        StringBuilder str = new StringBuilder();
-                        for (String res : results) {
-                            str.append(res).append(" ");
-                        }
-
-                        String result = str.toString().trim();
-                        com.liskovsoft.sharedutils.mylogger.Log.i(TAG, "partial result: " + result);
-                        applyExternalQuery(mProvider, mSearchBar, result, true);
-
-                        showNotListening(mSpeechOrbView);
-                    }
-
-                    @Override
-                    public void onSpeechResult(String result) {
-                        com.liskovsoft.sharedutils.mylogger.Log.i(TAG, "result: " + result);
-                        applyExternalQuery(mProvider, mSearchBar, result, true);
-
-                        showNotListening(mSpeechOrbView);
-                    }
-                });
-            } catch (SpeechRecognitionNotAvailable | GoogleVoiceTypingDisabledException exc) {
-                com.liskovsoft.sharedutils.mylogger.Log.e(TAG, "Speech recognition is not available on this device!");
-                // You can prompt the user if he wants to install Google App to have
-                // speech recognition, and then you can simply call:
-                try {
-                    SpeechUtil.redirectUserToGoogleAppOnPlayStore(mContext);
-                } catch (ActivityNotFoundException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-    }
 
     /**
      * Returns an intent that can be used to request speech recognition.
@@ -388,17 +314,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
     }
 
     private void stopSpeechService(Context context) {
-        // Note: Other services don't need to be stopped
-
-        if (SearchData.instance(context).getSpeechRecognizerType() != SearchData.SPEECH_RECOGNIZER_GOTEV) {
-            return;
-        }
-
-        try {
-            Speech.getInstance().stopListening();
-        } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
-            e.printStackTrace();
-        }
+        // DumbTube: niente ricerca vocale
     }
 
     private void setTitle(SearchBar searchBar, String title) {
