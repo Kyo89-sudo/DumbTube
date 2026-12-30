@@ -94,7 +94,7 @@ jobs:
         if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.conflicts == 'false'
         run: |
           chmod +x gradlew
-          if ./gradlew assembleStstableDebug > "$RUNNER_TEMP/build.log" 2>&1; then
+          if ./gradlew assembleStstableRelease > "$RUNNER_TEMP/build.log" 2>&1; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"

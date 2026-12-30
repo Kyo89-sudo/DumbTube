@@ -120,6 +120,8 @@ android {
 
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.dumbdebug // DumbTube: stessa firma delle build precedenti
             }
         }
         // Use same key for release and debug for testing

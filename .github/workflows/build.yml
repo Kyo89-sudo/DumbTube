@@ -22,7 +22,7 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      # Firma opzionale: se non configuri i secret, l'APK viene firmato con la chiave debug
+      # Firma opzionale: se non configuri i secret, l'APK viene firmato con dumbtube-debug.keystore
       - name: Firma (opzionale)
         if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         run: |
@@ -35,11 +35,19 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          if [ "$HAS_SIGNING_KEY" = "true" ]; then
-            ./gradlew assembleStstableRelease
-          else
-            ./gradlew assembleStstableDebug
-          fi
+          ./gradlew assembleStstableRelease
+
+      # L'APK deve essere release (non debuggable) e firmato, altrimenti non si aggiorna sopra il precedente
+      - name: Verifica APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find smarttubetv/build/outputs/apk/ststable -name '*.apk')
+          echo "$APK"
+          "$BT/aapt" dump badging "$APK" > badging.txt
+          head -1 badging.txt
+          if grep -q application-debuggable badging.txt; then echo "APK ancora debuggable"; exit 1; fi
+          "$BT/apksigner" verify --print-certs "$APK" | grep 'SHA-256 digest'
+          keytool -list -v -keystore dumbtube-debug.keystore -storepass android 2>/dev/null | grep 'SHA256:'
 
       - name: Carica APK
         uses: actions/upload-artifact@v4
