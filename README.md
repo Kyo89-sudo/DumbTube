@@ -21,7 +21,7 @@ Fork snellito di [SmartTube](https://github.com/yuliskov/SmartTube) per Fire TV 
 - Tema DumbTube predefinito, schede con angoli arrotondati, icona e banner nuovi (sorgenti in `art/`).
 - Solo APK `armeabi-v7a` (Fire TV Stick 4K Max).
 - **Ricerca vocale rimossa** (niente pulsante microfono, niente permesso `RECORD_AUDIO`), né la libreria che la gestiva).
-- Tolti i canali per la home di Android TV (Fire OS non li usa; l'app non parte più in background all'accensione dello schermo), il doppio tocco per i touch screen e il worker del controllo remoto. I backup automatici si programmano solo se attivi.
+- Tolti i canali per la home di Android TV (Fire OS non li usa; l'app non parte più in background all'accensione dello schermo) e il worker del controllo remoto. I backup automatici si programmano solo se attivi.
 - **Nessun aggiornamento automatico** verso SmartTube e **nessun Crashlytics/Firebase**.
 - Pacchetto separato (`app.dumbtube`): si installa accanto a SmartTube senza sovrascriverlo.
 
