@@ -1,10 +1,8 @@
 name: Aggiornamento da SmartTube
 
-# Lunedì e giovedì (o a mano): porta in DumbTube le novità di SmartTube e dei suoi moduli,
+# Solo a mano (scheda Actions): porta in DumbTube le novità di SmartTube e dei suoi moduli,
 # compila l'APK e apre una pull request da approvare. Dopo il merge, "Build DumbTube APK" compila main.
 on:
-  schedule:
-    - cron: '17 6 * * 1,4'
   workflow_dispatch:
 
 permissions:

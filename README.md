@@ -41,7 +41,7 @@ contributori di SmartTube.
 Quando YouTube cambia qualcosa, la correzione arriva prima su SmartTube. DumbTube tiene traccia del
 commit da cui deriva in `UPSTREAM.txt`.
 
-Il workflow **Aggiornamento da SmartTube** gira lunedì e giovedì (o a mano dalla scheda Actions):
+Il workflow **Aggiornamento da SmartTube** si avvia solo a mano, dalla scheda Actions:
 
 1. porta in DumbTube le novità di SmartTube e dei moduli `MediaServiceCore` e `SharedModules` con
    `scripts/upstream-sync.sh` (merge a tre vie; i file tolti in DumbTube vengono saltati);
